@@ -1,0 +1,10 @@
+# Datasets (download from https://data.mendeley.com/datasets/jzgnjsff9f/5)
+Dataset/
+
+# Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
