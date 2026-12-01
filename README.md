@@ -1,4 +1,4 @@
-# Hay, ini fp datmin kita
+# Emotweeonal: Analysis of EmoTweet Classification by Different Construction
 
 # Final Project Data Mining — Klasifikasi Emosi Tweet Berbahasa Indonesia
 
