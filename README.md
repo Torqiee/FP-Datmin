@@ -1,8 +1,8 @@
 # Emotweeonal: Analysis of EmoTweet Classification by Different Construction
 
-# Final Project Data Mining — Klasifikasi Emosi Tweet Berbahasa Indonesia
+Final project mata kuliah **Data Mining** (Kelompok 8). Proyek ini membangun model klasifikasi emosi untuk tweet berbahasa Indonesia menggunakan dataset **EmoTweetID**.
 
-Final project mata kuliah **Data Mining**. Proyek ini membangun model klasifikasi emosi untuk tweet berbahasa Indonesia menggunakan dataset **EmoTweetID**.
+**Status:** EDA dan preprocessing selesai; pemodelan dan evaluasi (lima skenario uji coba) sedang dikerjakan.
 
 ## Anggota Kelompok
 
@@ -18,6 +18,8 @@ Final project mata kuliah **Data Mining**. Proyek ini membangun model klasifikas
 
 Media sosial seperti Twitter/X memuat banyak ekspresi emosi dalam teks yang informal: ada slang, singkatan, campur kode Indonesia–Inggris, hashtag, dan emoji. Proyek ini bertujuan untuk:
 
+Emosi dipetakan ke enam emosi dasar Ekman. Masalah ini penting karena bahasa Indonesia tergolong *low-resource* (dataset emosi publik berkualitas masih langka), sementara jumlah tweet terlalu besar untuk dianalisis manual. Potensi penerapan: chatbot/layanan pelanggan yang peka emosi, serta analisis opini terhadap brand, produk, atau kampanye.
+
 1. Melakukan **Exploratory Data Analysis (EDA)** untuk memahami karakteristik tweet dan distribusi emosinya.
 2. Menyusun **pipeline preprocessing** teks yang sesuai untuk tweet berbahasa Indonesia.
 3. Membangun dan membandingkan **model klasifikasi emosi** multi-kelas.
@@ -28,15 +30,17 @@ Media sosial seperti Twitter/X memuat banyak ekspresi emosi dalam teks yang info
 **EmoTweetID** — Nugroho (2026), *EmoTweetID: A dataset of Indonesian tweets for emotion classification and word embedding construction*.
 Sumber: [Mendeley Data](https://data.mendeley.com/datasets/jzgnjsff9f/5)
 
+Tweet diambil dari X (Twitter) dengan `snscrape` (filter bahasa Indonesia, periode 2020–2021) memakai keyword emosi Ekman dan turunannya. Dari lebih dari 4,5 juta tweet mentah, data dibersihkan menjadi korpus besar tanpa label dan set kecil berlabel. Anotasi manual dilakukan oleh 3 mahasiswa psikologi (*majority voting*, Fleiss' Kappa 0,7323); anotasi otomatis memakai NRC Emotion Lexicon.
+
 Lokasi: `Dataset/Indonesian-Emotion-Tweet-Dataset/`
 
 | File | Jumlah baris | Kolom | Keterangan |
 |------|-------------:|-------|------------|
 | `EmoTweetID-Human.csv` | 2.243 | `tweet`, `label` | Tweet berlabel hasil anotasi manusia (**dipakai secara default**) |
-| `EmoTweetID-Lexicon.csv` | 2.243 | `tweet`, `label` | Tweet yang sama, berlabel hasil anotasi berbasis leksikon |
-| `EmoTweetID-Human-Lexicon-TranslatedEN.csv` | 2.243 | `tweet_en` | Terjemahan bahasa Inggris dari tweet berlabel |
-| `EmoTweetID-Corpus.csv` | 3.126.987 | `tweet` | Korpus tweet tanpa label (untuk membangun *word embedding*) |
-| `EmoTweetID-Corpus-TranslatedEN.csv` | 3.126.987 | `tweet` | Terjemahan bahasa Inggris dari korpus |
+| `EmoTweetID-Lexicon.csv` | 2.243 | `tweet`, `label` | Tweet yang sama, berlabel hasil anotasi berbasis leksikon (pembanding kualitas label; dilatih dan diuji terpisah) |
+| `EmoTweetID-Human-Lexicon-TranslatedEN.csv` | 2.243 | `tweet_en` | Terjemahan bahasa Inggris dari tweet berlabel (tidak dipakai di pipeline utama; opsional) |
+| `EmoTweetID-Corpus.csv` | 3.126.987 | `tweet` | Korpus tweet tanpa label (melatih *word embedding* setelah preprocessing yang sama) |
+| `EmoTweetID-Corpus-TranslatedEN.csv` | 3.126.987 | `tweet` | Terjemahan bahasa Inggris dari korpus (di luar cakupan proyek) |
 
 ### Kelas Emosi
 
@@ -53,6 +57,25 @@ Enam kelas emosi dasar:
 
 Pada anotasi manusia, rasio kelas terbesar terhadap terkecil sekitar 1,66. Distribusinya tidak terlalu timpang, tetapi tetap perlu diperhatikan saat memilih metrik evaluasi.
 
+## Studi Literatur (Paper EmoTweetID)
+
+**Setup paper:** split acak 80% latih / 20% uji (stratified, satu kali), batch 16, Adam, learning rate 2e-3, maksimal 20 epoch dengan *early stopping* (patience 5). Metrik: accuracy dan weighted F1-score. Preprocessing yang dijelaskan (huruf kecil, hapus angka dan tanda baca, tokenisasi) hanya untuk korpus.
+
+**Kekuatan**
+- Dataset berskala besar: 3,1 juta tweet tanpa label dan 2.243 tweet berlabel.
+- Dasar teori jelas (enam emosi dasar Ekman).
+- Anotasi cukup andal (tiga anotator, Fleiss' Kappa 0,7323).
+- Dua metode anotasi (manual dan leksikon) sehingga dapat dibandingkan.
+- *Reproducible* dan *open access*: dataset, embedding Word2Vec/fastText, dan script tersedia.
+
+**Kelemahan (yang coba kami tangani)**
+- Evaluasi hanya satu kali split 80:20, tanpa *cross-validation*.
+- Hanya Accuracy dan Weighted F1; tanpa confusion matrix atau evaluasi per kelas.
+- Belum dibandingkan dengan pendekatan yang lebih kuat seperti IndoBERT.
+- Pengumpulan tweet berdasarkan kata kunci emosi berisiko membuat model hanya menghafal kata tertentu.
+- Distribusi kelas tidak seimbang dan belum ditangani khusus.
+- Normalisasi slang, stemming, dan penanganan bahasa campuran tidak dijelaskan.
+
 ## Metodologi
 
 ### A. Exploratory Data Analysis
@@ -63,25 +86,53 @@ Pada anotasi manusia, rasio kelas terbesar terhadap terkecil sekitar 1,66. Distr
 5. Sampel tweet per kelas untuk pemeriksaan kualitatif (noise, slang, label ambigu)
 
 ### B. Preprocessing
-- *Case folding*, penghapusan URL dan mention, serta normalisasi hashtag
-- Normalisasi slang/singkatan
-- Penghapusan stopword bahasa Indonesia
-- Stemming (misalnya Sastrawi)
-- Tokenisasi
+Pipeline yang sudah dijalankan pada `EmoTweetID-Human.csv`:
+1. **Deduplikasi**: membuang duplikat dan 14 tweet berlabel konflik (2.243 → 2.200 tweet)
+2. **Cleaning & case folding**: huruf kecil, hapus simbol/angka, rapikan kata ulang dan huruf berulang (`hati2` → `hati hati`, `gapapaaaa` → `gapapa`)
+3. **Tokenisasi & normalisasi slang**: 5.484 token informal/singkatan dinormalisasi ke bentuk baku (`bgt` → `banget`)
+4. **Stopword removal**: 170 stopword bahasa Indonesia dihapus (negasi dan penguat dipertahankan, mis. "tidak senang" ≠ "senang")
+5. **Stemming (Sastrawi)**: ke kata dasar (`menangis` → `tangis`), dengan koreksi untuk salah stem
+
+Hasil: vocabulary menyusut dari 8.362 menjadi 6.453 kata.
 
 ### C. Representasi Fitur
 - TF-IDF (unigram/bigram)
-- *Word embedding* (misalnya Word2Vec/FastText) yang dilatih pada `EmoTweetID-Corpus.csv`
+- *Word embedding* fastText/Word2Vec yang dilatih pada `EmoTweetID-Corpus.csv` (untuk BiLSTM)
 
 ### D. Pemodelan
 - Baseline: Multinomial Naive Bayes, Logistic Regression, Linear SVM
-- Opsional: model berbasis embedding atau *transformer* (misalnya IndoBERT)
+- Deep learning: BiLSTM + fastText dan IndoBERT
 
 ### E. Evaluasi
-- *Stratified train/test split* atau *k-fold cross-validation*
+- *Stratified* split 80/20 dan *stratified 5-fold cross-validation*
 - Metrik: Accuracy, Precision, Recall, **Macro F1-score**
 - *Confusion matrix* dan analisis kesalahan
 - Perbandingan hasil antara label manusia dan label leksikon
+
+### F. Skenario Uji Coba
+
+| # | Skenario | Uji | Analisis | PIC |
+|---|----------|-----|----------|-----|
+| 1 | Validasi data | Single split 80/20 (seperti paper) vs Stratified 5-Fold CV | Apakah skor stabil (simpangan baku kecil) dan tidak bergantung pada satu pembagian data | Toriq |
+| 2 | Perbandingan model ML | Multinomial NB vs Logistic Regression vs Linear SVM (semua dengan Grid Search) | Model dengan Macro F1 tertinggi dan waktu training paling efisien | Aira |
+| 3 | Representasi fitur | TF-IDF (unigram & bigram) vs Embedding (BiLSTM + fastText) vs IndoBERT | Apakah deep learning benar-benar memberi lonjakan akurasi, atau overfitting pada dataset kecil (2.243 tweet) | Elyne |
+| 4 | Kualitas data (duplikat) | Data mentah (masih ada 29 duplikat) vs data bersih (duplikat dihapus sebelum split) | Pengaruh *data leakage*; jika skor turun setelah duplikat dihapus, model sebelumnya hanya menghafal | Arfy |
+| 5 | Ketahanan (ablasi) | Label human vs label leksikon; menyembunyikan 24 kata kunci emosi saat pengujian | Ketergantungan model pada kata kunci pengumpulan data dan kualitas label | Gabby |
+
+## Temuan Awal & Kendala
+
+- Tiap kelas didominasi kata emosinya sendiri (kesal, senang, ngeri, jijik, kecewa, heran), yang sama dengan kata kunci saat pengumpulan data.
+- Preprocessing memadatkan teks: variasi kata yang sama digabung (`ga`/`gak`/`nggak` → `tidak`).
+- Label tidak konsisten: ada tweet bernada marah yang berlabel *joy*.
+- Bahasa campur (Melayu, Inggris, Sunda) tidak tertangani kamus slang dan stemmer.
+
+## Progres
+
+- [x] EDA
+- [x] Preprocessing
+- [ ] Representasi fitur dan pemodelan
+- [ ] Lima skenario uji coba dan evaluasi
+- [ ] Laporan akhir
 
 ## Referensi
 
