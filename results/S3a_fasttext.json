@@ -1,0 +1,78 @@
+{
+  "n_rows_param": null,
+  "drop_duplicates": true,
+  "corpus_steps": {
+    "korpus awal": 3126987,
+    "dibuang: sama dengan tweet berlabel": 73,
+    "dibuang: duplikat persis": 40723,
+    "dibuang: kosong setelah preprocessing": 68,
+    "dibuang: sama dengan text_light tweet berlabel": 104,
+    "korpus akhir": 3086019
+  },
+  "preprocessing_minutes": 0.5,
+  "train_minutes": 3.0,
+  "vocab_size": 147634,
+  "corpus_total_words": 31033589,
+  "fasttext_params": {
+    "vector_size": 300,
+    "window": 5,
+    "sg": 1,
+    "negative": 5,
+    "min_count": 5,
+    "epochs": 5,
+    "bucket": 500000,
+    "seed": 42
+  },
+  "workers": 14,
+  "labelled_vocab_coverage": {
+    "kata_unik_berlabel": 8228,
+    "kata_unik_punya_vektor_utuh_%": 92.62,
+    "token_berlabel_punya_vektor_utuh_%": 98.33
+  },
+  "nearest_neighbours_top5": {
+    "senang": [
+      "xsenang",
+      "senangin",
+      "senangg",
+      "senangnye",
+      "sesenang"
+    ],
+    "takut": [
+      "takutt",
+      "takutla",
+      "setakut",
+      "takutnya",
+      "takutnye"
+    ],
+    "kesal": [
+      "sebel",
+      "sekesal",
+      "kesall",
+      "kzl",
+      "kesalnya"
+    ],
+    "sedih": [
+      "sedihsedih",
+      "sedihh",
+      "gasedih",
+      "zedih",
+      "sedihan"
+    ],
+    "jijik": [
+      "jijiq",
+      "jijiknya",
+      "jijie",
+      "jiji",
+      "jijii"
+    ],
+    "heran": [
+      "gaheran",
+      "herann",
+      "terheran",
+      "herang",
+      "herannya"
+    ]
+  },
+  "gensim_version": "4.4.0",
+  "machine": "14 core"
+}

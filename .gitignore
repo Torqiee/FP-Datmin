@@ -1,6 +1,9 @@
 # Datasets (download from https://data.mendeley.com/datasets/jzgnjsff9f/5)
 Dataset/
 
+# Trained models (fastText ±1 GB, checkpoints): share via Google Drive, never commit
+models/
+
 # Python
 .venv/
 __pycache__/
