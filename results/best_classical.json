@@ -1,0 +1,18 @@
+{
+  "model": "LinearSVC",
+  "tfidf_params": {
+    "ngram_range": [
+      1,
+      1
+    ],
+    "min_df": 1,
+    "sublinear_tf": true
+  },
+  "clf_params": {
+    "C": 0.1,
+    "class_weight": "None",
+    "random_state": 42
+  },
+  "f1_macro_mean": 0.8474,
+  "f1_macro_std": 0.0169
+}
