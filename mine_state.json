@@ -1,0 +1,58 @@
+{
+  "S0_folds": {
+    "status": "pending"
+  },
+  "S1_validasi": {
+    "status": "pending"
+  },
+  "S2_model_ml": {
+    "status": "pending",
+    "folds_done": [],
+    "best_so_far": null
+  },
+  "S3a_fasttext": {
+    "status": "pending"
+  },
+  "S4_duplikat": {
+    "status": "pending",
+    "needs_rerun_with_mbest": false
+  },
+  "S5_ablasi": {
+    "status": "pending",
+    "needs_rerun_with_mbest": false
+  },
+  "S2": {
+    "status": "done",
+    "folds_done": 5,
+    "models": [
+      "MultinomialNB",
+      "LogisticRegression",
+      "LinearSVC"
+    ],
+    "best_so_far": {
+      "model": "LinearSVC",
+      "tfidf": {
+        "ngram_range": [
+          1,
+          1
+        ],
+        "min_df": 1,
+        "sublinear_tf": true
+      },
+      "clf": {
+        "C": 0.1,
+        "class_weight": null,
+        "random_state": 42
+      },
+      "f1_macro_mean": 0.8474,
+      "f1_macro_std": 0.0169
+    },
+    "results_rows": 15,
+    "preds": [
+      "S2-NB",
+      "S2-LR",
+      "S2-SVM"
+    ],
+    "notes": "processed_2200 dibangun ulang dari raw (kunci strip().lower(), buang 29 baris konflik + 14 duplikat selabel); nested CV inner 3-fold seed 42; LR vs SVM setara (selisih 0,0004 < std)"
+  }
+}
