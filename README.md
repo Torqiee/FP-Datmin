@@ -2,7 +2,7 @@
 
 Final project mata kuliah **Data Mining** (Kelompok 8). Proyek ini membangun model klasifikasi emosi untuk tweet berbahasa Indonesia menggunakan dataset **EmoTweetID**.
 
-**Status:** EDA dan preprocessing selesai; pemodelan dan evaluasi (lima skenario uji coba) sedang dikerjakan.
+**Status:** EDA, preprocessing, lima skenario uji coba (S1–S5), dan analisis error selesai. Ringkasan hasil ada di [`results/summary.md`](results/summary.md); yang tersisa slide dan laporan akhir.
 
 ## Anggota Kelompok
 
@@ -130,9 +130,11 @@ Hasil: vocabulary menyusut dari 8.362 menjadi 6.453 kata.
 
 - [x] EDA
 - [x] Preprocessing
-- [ ] Representasi fitur dan pemodelan
-- [ ] Lima skenario uji coba dan evaluasi
-- [ ] Laporan akhir
+- [x] Representasi fitur dan pemodelan (TF-IDF + NB/LR/LinearSVC, fastText dari korpus, BiLSTM, IndoBERT, IndoBERTweet)
+- [x] Lima skenario uji coba dan evaluasi (S1–S5, temuan per skenario di [`results/findings/`](results/findings/))
+- [x] Analisis error model terbaik ([`results/findings/EA.md`](results/findings/EA.md))
+- [x] Ringkasan hasil gabungan ([`results/summary.md`](results/summary.md))
+- [ ] Slide dan laporan akhir
 
 ## Referensi
 
