@@ -1,5 +1,5 @@
 # Emotweeonal (Kelompok 8): dependensi Python
-# Versi dicatat dari environment yang dipakai saat eksperimen dijalankan.
+# Sudah diuji ulang dengan Python 3.12: notebook S0, S1, S2, S4, S5, dan EA dijalankan dari nol dengan file ini, hasil identik.
 # Butuh Python 3.11 atau 3.12 (torch 2.15 tidak tersedia untuk 3.9; numpy 2.0.2 tidak tersedia untuk 3.13+).
 # Pasang: pip install -r requirements.txt
 
