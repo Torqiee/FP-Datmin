@@ -12,6 +12,12 @@ def client():
         yield c
 
 
+def test_root(client):
+    d = client.get("/").json()
+    assert d["service"] == "Emotweeonal Emotion API"
+    assert "disclaimer" in d and "POST /predict" in d["endpoints"]
+
+
 def test_health(client):
     r = client.get("/health")
     assert r.status_code == 200 and r.json()["status"] == "ok" and r.json()["model_loaded"] is True
