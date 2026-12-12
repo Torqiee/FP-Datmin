@@ -1,0 +1,112 @@
+{
+  "catatan": "Semua angka = Macro F1 dari prediksi out-of-fold 2.200 tweet, StratifiedKFold(5, seed 42) di results/folds.csv. Selisih < std atau CI memuat nol = setara (roadmap \u00a75.7).",
+  "models": [
+    {
+      "nama": "TF-IDF (unigram) + LinearSVC",
+      "f1": 0.851145,
+      "std": 0.016786,
+      "acc": 0.848182,
+      "waktu_5fold_s": 0.1,
+      "gpu": false,
+      "artefak_mb": 0.31,
+      "dipakai": true,
+      "sumber": "S4-clean / S5-hh"
+    },
+    {
+      "nama": "IndoBERT (indobert-base-p1)",
+      "f1": 0.856842,
+      "std": 0.021068,
+      "acc": 0.853636,
+      "waktu_5fold_s": 398.6,
+      "gpu": true,
+      "artefak_mb": 440,
+      "dipakai": false,
+      "sumber": "S5-indobert"
+    },
+    {
+      "nama": "IndoBERT (S3, run terpisah)",
+      "f1": 0.855415,
+      "std": 0.014376,
+      "acc": 0.852727,
+      "waktu_5fold_s": 366.0,
+      "gpu": true,
+      "artefak_mb": 440,
+      "dipakai": false,
+      "sumber": "S3-indobert"
+    },
+    {
+      "nama": "IndoBERTweet",
+      "f1": 0.844301,
+      "std": 0.01475,
+      "acc": 0.841818,
+      "waktu_5fold_s": 346.0,
+      "gpu": true,
+      "artefak_mb": 440,
+      "dipakai": false,
+      "sumber": "S3-indobertweet"
+    },
+    {
+      "nama": "BiLSTM + fastText (ala paper)",
+      "f1": 0.801679,
+      "std": 0.013012,
+      "acc": 0.798636,
+      "waktu_5fold_s": 92.6,
+      "gpu": true,
+      "artefak_mb": 180,
+      "dipakai": false,
+      "sumber": "S3-bilstm"
+    }
+  ],
+  "per_kelas": [
+    {
+      "kelas": "anger",
+      "support": 465,
+      "f1_svm": 0.7707,
+      "f1_bert": 0.7709
+    },
+    {
+      "kelas": "disgust",
+      "support": 350,
+      "f1_svm": 0.922,
+      "f1_bert": 0.9183
+    },
+    {
+      "kelas": "fear",
+      "support": 387,
+      "f1_svm": 0.9201,
+      "f1_bert": 0.9299
+    },
+    {
+      "kelas": "joy",
+      "support": 418,
+      "f1_svm": 0.8123,
+      "f1_bert": 0.822
+    },
+    {
+      "kelas": "sadness",
+      "support": 298,
+      "f1_svm": 0.8034,
+      "f1_bert": 0.8161
+    },
+    {
+      "kelas": "surprise",
+      "support": 282,
+      "f1_svm": 0.8793,
+      "f1_bert": 0.8851
+    }
+  ],
+  "uji_berpasangan": {
+    "delta": 0.005709,
+    "ci95": [
+      -0.005394,
+      0.016757
+    ],
+    "mcnemar_p": 0.372332,
+    "verdict": "setara (selisih < std, CI memuat nol)"
+  },
+  "batasan": {
+    "mask_keyword_f1": 0.279949,
+    "mask_keyword_turun_pct": -67.1,
+    "akurasi_keyword_kelas_lain": 0.197
+  }
+}

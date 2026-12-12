@@ -96,6 +96,7 @@ def _log(teks, hasil):
         "emotion": hasil["emotion"],
         "confidence": hasil["confidence"],
         "low_confidence": hasil["low_confidence"],
+        "out_of_domain": hasil["out_of_domain"],
         "latency_ms": hasil["latency_ms"],
     }
     with open(LOG_PATH, "a", encoding="utf-8") as f:
@@ -103,6 +104,21 @@ def _log(teks, hasil):
     state["n_requests"] += 1
     state["latencies"].append(hasil["latency_ms"])
     state["emotions"][hasil["emotion"]] += 1
+    if hasil["out_of_domain"]:
+        state["n_ood"] = state.get("n_ood", 0) + 1
+
+
+@app.get("/")
+def root():
+    """Halaman info supaya membuka URL API di browser tidak menghasilkan 404."""
+    return {
+        "service": "Emotweeonal Emotion API",
+        "model_version": state["predictor"].version if state["predictor"] else None,
+        "endpoints": ["POST /predict", "POST /predict/batch", "GET /health",
+                      "GET /model-info", "GET /metrics", "GET /docs"],
+        "disclaimer": ("Prediksi ini berasal dari model klasifikasi teks untuk tujuan analisis akademik. "
+                       "Hasil tidak merepresentasikan keadaan psikologis seseorang secara pasti."),
+    }
 
 
 @app.get("/health")
@@ -124,6 +140,7 @@ def metrics():
     return {"n_requests": state["n_requests"], "n_errors": state["n_errors"],
             "latency_ms_p50": p(0.50), "latency_ms_p95": p(0.95),
             "emotion_distribution": dict(state["emotions"]),
+            "n_out_of_domain": state.get("n_ood", 0),
             "limit": {"max_chars": MAX_CHARS, "max_batch": MAX_BATCH}}
 
 

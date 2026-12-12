@@ -12,7 +12,10 @@ import numpy as np
 
 MAX_CHARS = 1000
 MAX_BATCH = 100
-LOW_CONFIDENCE = 0.25  # dikalibrasi dari confidence OOF S2, lihat model_metadata.json
+LOW_CONFIDENCE = 0.25
+# di bawah ini semua skor kelas negatif -> teks di luar domain data latih
+# (18/18 kalimat uji out-of-domain punya max score < 0; in-domain hanya 25%)
+OUT_OF_DOMAIN_BELOW = 0.0  # dikalibrasi dari confidence OOF S2, lihat model_metadata.json
 
 MODEL_PATH = "models/emotion_linear_svc.joblib"
 METADATA_PATH = "models/model_metadata.json"
@@ -86,12 +89,14 @@ class EmotionPredictor:
         emosi = self.labels[i]
         urut = np.argsort(scores)[::-1]
         margin = float(scores[urut[0]] - scores[urut[1]]) if len(urut) > 1 else float("inf")
+        out_of_domain = bool(float(scores.max()) < OUT_OF_DOMAIN_BELOW)
         return {
             "emotion": emosi,
             "emotion_id": self.label_id.get(emosi, emosi),
             "confidence": round(float(conf[i]), 4),
             "confidence_type": "softmax dari decision score (bukan probabilitas terkalibrasi)",
             "low_confidence": bool(conf[i] < LOW_CONFIDENCE),
+            "out_of_domain": out_of_domain,
             "margin_top1_top2": round(margin, 4),
             "decision_scores": {self.labels[j]: round(float(scores[j]), 4) for j in urut},
             "top_features": self._explain(text_clean, emosi, top_k_words),
@@ -123,7 +128,8 @@ class EmotionPredictor:
             "metrics": m.get("metrics"),
             "baseline_indobert": m.get("baseline_indobert"),
             "known_limitations": m.get("known_limitations"),
-            "limits": {"max_chars": MAX_CHARS, "max_batch": MAX_BATCH, "low_confidence_below": LOW_CONFIDENCE},
+            "limits": {"max_chars": MAX_CHARS, "max_batch": MAX_BATCH,
+                            "low_confidence_below": LOW_CONFIDENCE, "out_of_domain_below": OUT_OF_DOMAIN_BELOW},
             "disclaimer": ("Prediksi ini berasal dari model klasifikasi teks untuk tujuan analisis akademik. "
                            "Hasil tidak merepresentasikan keadaan psikologis seseorang secara pasti."),
         }
