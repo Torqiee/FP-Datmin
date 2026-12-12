@@ -214,3 +214,40 @@ Overhead ~200 ms berasal dari HTTP client + uvicorn di Windows, bukan dari model
 - Di luar domain: "wow ga nyangka" -> **anger**, ditandai `low_confidence`.
 - Belum divalidasi pada data tweet baru dan pergeseran temporal (roadmap S5).
 - Log request hanya menyimpan hash, panjang teks, emosi, dan confidence - bukan teks mentah.
+
+### Reproduksibilitas artefak
+
+```bash
+python -m src.train --check
+```
+
+Melatih ulang pipeline dari dataset bersih di dalam proses baru, lalu membandingkan sha256 dengan metadata. Hasil yang tercatat: **IDENTIK** (`6eddd990f5fbd37d...`), dan gerbang F1 fold 0 = 0,851773. Artinya artefak bisa dibangun ulang kapan pun tanpa bergantung pada notebook.
+
+### Monitoring (Fase 7)
+
+```bash
+python scripts/monitor.py logs/requests.jsonl
+```
+
+Yang dicatat per request: timestamp, hash teks (16 char), panjang teks, emosi, confidence, latensi, status error. **Teks mentah tidak pernah disimpan.**
+
+Contoh keluaran nyata (44 request, termasuk 4 error yang disengaja):
+
+```
+request=44 sukses=40 error=4 (9.09%) {'invalid_input': 1, 'validation_error': 3}
+latensi ms: p50=1.18 p95=9.6 max=12.96
+confidence: rata2=0.4416 p50=0.53 low=25.0%
+anger 15 37.50% prior 21.14% drift +16.36   <- PERINGATAN drift > 15 poin
+```
+
+Ambang peringatan drift 15 poin terhadap prior kelas data latih (anger 21,1% · joy 19,0% · fear 17,6% · disgust 15,9% · sadness 13,5% · surprise 12,8%). `GET /metrics` menyediakan ringkasan in-memory (jumlah request, error, p50/p95 latensi, distribusi emosi).
+
+### Deploy
+
+| Target | Berkas | Catatan |
+|---|---|---|
+| Lokal 2 layanan | `docker-compose.yml` | API :8000 + Streamlit :8501, volume `./logs` untuk monitoring |
+| Hugging Face Docker Space | `deploy/Dockerfile.hf` + `deploy/hf_space_README.md` | Space Docker **wajib** port 7860, bukan 8000 |
+| Render / Railway | `render.yaml` | `healthCheckPath: /health`, `ALLOWED_ORIGINS` diisi manual (jangan `*`) |
+
+Sebelum publik: set `ALLOWED_ORIGINS` ke domain UI yang sebenarnya, aktifkan HTTPS (otomatis di ketiga platform), dan pastikan `models/emotion_linear_svc.joblib` tersedia di konteks build (tidak ada di git).
