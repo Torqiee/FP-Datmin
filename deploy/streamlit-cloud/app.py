@@ -136,6 +136,8 @@ with tab_demo:
                     with kiri:
                         st.metric("Emosi", d["emotion_id"].capitalize())
                         st.progress(min(1.0, d["confidence"]), text=f"confidence {d['confidence']:.2f}")
+                        st.caption("Skala confidence berbeda antar model (LinearSVC: margin, IndoBERT: softmax logits) "
+                                   "- jangan dibandingkan angkanya.")
                         if d["low_confidence"]:
                             st.warning("Confidence rendah - prediksi ini tidak dapat diandalkan.")
                     with kanan:
