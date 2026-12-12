@@ -109,17 +109,26 @@ with tab_demo:
     teks = st.text_area("Tulis tweet (Indonesia)", value="" if pilih == "-" else pilih, height=90,
                         max_chars=1000, placeholder="contoh: gue kesel sama dosen")
 
+    model_pilihan = st.radio("Model", ["TF-IDF + LinearSVC", "IndoBERT"], horizontal=True,
+                             help="IndoBERT hanya aktif kalau checkpoint tersedia di API")
+    kode_model = "linear_svc" if model_pilihan.startswith("TF") else "indobert"
+
     if st.button("Prediksi emosi", type="primary"):
         if not teks.strip():
             st.error("Teks tidak boleh kosong.")
         else:
             r = None
             try:
-                r = requests.post(f"{API_URL}/predict", json={"text": teks, "top_k_words": 6}, timeout=30)
+                r = requests.post(f"{API_URL}/predict",
+                                  json={"text": teks, "top_k_words": 6, "model": kode_model},
+                                  timeout=60)
             except Exception as e:
                 st.error(f"Gagal menghubungi API: {e}")
             if r is not None:
-                if r.status_code != 200:
+                if r.status_code == 503:
+                    st.warning("Backend **IndoBERT** belum tersedia di API ini. "
+                               "Letakkan checkpoint di `models/indobert/` lalu restart API.")
+                elif r.status_code != 200:
                     st.error(r.json().get("error", {}).get("message", f"HTTP {r.status_code}"))
                 else:
                     d = r.json()
