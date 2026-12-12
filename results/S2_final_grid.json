@@ -1,32 +1,35 @@
 {
- "LinearSVC": {
-  "params": {
-   "clf__C": 0.1,
-   "clf__class_weight": null,
-   "tfidf__min_df": 1,
-   "tfidf__ngram_range": [
-    1,
-    1
-   ],
-   "tfidf__sublinear_tf": true
+  "LinearSVC": {
+    "params": {
+      "clf__C": 0.1,
+      "clf__class_weight": null,
+      "tfidf__min_df": 1,
+      "tfidf__ngram_range": [
+        1,
+        1
+      ],
+      "tfidf__sublinear_tf": true
+    },
+    "mean": 0.8511451886220918,
+    "std": 0.016786,
+    "time": 2.1,
+    "std_ddof0_asal": 0.015013807489165558
   },
-  "mean": 0.8511451886220918,
-  "std": 0.015013807489165558,
-  "time": 2.1
- },
- "LogisticRegression": {
-  "params": {
-   "clf__C": 1,
-   "clf__class_weight": "balanced",
-   "tfidf__min_df": 1,
-   "tfidf__ngram_range": [
-    1,
-    1
-   ],
-   "tfidf__sublinear_tf": true
+  "LogisticRegression": {
+    "params": {
+      "clf__C": 1,
+      "clf__class_weight": "balanced",
+      "tfidf__min_df": 1,
+      "tfidf__ngram_range": [
+        1,
+        1
+      ],
+      "tfidf__sublinear_tf": true
+    },
+    "mean": 0.8485564064775095,
+    "std": 0.015569,
+    "time": 16.7,
+    "std_ddof0_asal": 0.013925021822200413
   },
-  "mean": 0.8485564064775095,
-  "std": 0.013925021822200413,
-  "time": 16.7
- }
+  "_std_rule": "ddof=1 (sample std) agar konsisten dengan seluruh laporan; std_ddof0_asal disimpan untuk jejak"
 }

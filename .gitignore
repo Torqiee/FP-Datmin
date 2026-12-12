@@ -2,7 +2,11 @@
 Dataset/
 
 # Trained models (fastText ±1 GB, checkpoints): share via Google Drive, never commit
-models/
+# Trained models: artefak besar (.joblib, checkpoint, fastText) TIDAK masuk git (roadmap §10).
+# Metadata kecil tetap di-versi karena dibutuhkan API dan reproducibility.
+models/*
+!models/model_metadata.json
+!models/label_mapping.json
 
 # Python
 .venv/
