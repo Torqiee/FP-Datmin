@@ -57,15 +57,24 @@ def error(status, tipe, pesan):
     return JSONResponse(status_code=status, content={"error": {"type": tipe, "message": pesan}})
 
 
+def _log_error(tipe, status, detail=""):
+    """Catat error tanpa menyimpan teks pengguna."""
+    rec = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+           "event": "error", "error_type": tipe, "status": status, "detail": detail[:200]}
+    with open(LOG_PATH, "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec) + "\n")
+    state["n_errors"] += 1
+
+
 @app.exception_handler(InputError)
 async def input_error_handler(request: Request, exc: InputError):
-    state["n_errors"] += 1
+    _log_error("invalid_input", 400, str(exc))
     return error(400, "invalid_input", str(exc))
 
 
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request: Request, exc: RequestValidationError):
-    state["n_errors"] += 1
+    _log_error("validation_error", 422, str(exc.errors())[:200])
     return JSONResponse(status_code=422, content={"error": {
         "type": "validation_error",
         "message": "payload tidak sesuai skema",
@@ -74,7 +83,7 @@ async def validation_handler(request: Request, exc: RequestValidationError):
 
 @app.exception_handler(Exception)
 async def generic_handler(request: Request, exc: Exception):
-    state["n_errors"] += 1
+    _log_error("internal_error", 500, type(exc).__name__)
     return error(500, "internal_error", "terjadi kesalahan pada server")
 
 

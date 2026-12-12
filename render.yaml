@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: emotweeonal-api
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.hf
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        sync: false          # isi manual dengan domain Streamlit, jangan "*"
+      - key: PRED_LOG
+        value: /app/logs/requests.jsonl
+    plan: starter
