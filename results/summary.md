@@ -17,14 +17,14 @@
 | **S3** Representasi | Elyne | Apakah embedding atau transformer lebih baik dari TF-IDF? | **Tidak secara nyata.** IndoBERT tertinggi (**0,8554 ± 0,0144**) tetapi **setara** dengan TF-IDF + LinearSVC (+0,0080 < std), dengan waktu ±70× dan butuh GPU. BiLSTM + fastText ala paper justru **lebih rendah** (0,8017) dan paling overfit. |
 | **S4** Duplikat | Arfy | Apakah duplikat dan label bertentangan menggelembungkan skor? | **Tidak.** Data mentah 0,8444 ± 0,0183 vs bersih 0,8511 ± 0,0168 (setara). Tweet bocor berlabel sama 23/23 benar, tetapi berlabel bertentangan hanya 3/15 benar, sehingga efek bersihnya negatif. Deduplikasi lebih tepat disebut perbaikan kualitas label. |
 | **S5-a** Label | Gabby | Bisakah label leksikon menggantikan label manusia? | **Belum.** Latih dengan leksikon, uji dengan manusia: **0,7640 ± 0,0093**, turun **0,087** dari label manusia, di 5/5 fold. Leksikon condong ke joy (kecocokan dengan label manusia hanya 67,4%). |
-| **S5-b** Keyword | Gabby | Seberapa bergantung model pada 24 keyword pengumpulan data? | **Sangat bergantung.** Menghapus keyword dari teks uji menjatuhkan Macro F1 **0,8511 → 0,2799** (−67%). Pada tweet yang hanya memuat keyword kelas lain, akurasi hanya **0,197**. |
+| **S5-b** Keyword | Gabby | Seberapa bergantung model pada 24 keyword pengumpulan data? | **Sangat bergantung.** Menghapus keyword dari teks uji menjatuhkan Macro F1 **0,8511 → 0,2799** (−67%). Pada tweet yang hanya memuat keyword kelas lain, akurasi hanya **0,197**. IndoBERT juga turun 67,8% (0,8568 → 0,2760), setara dengan M_best, jadi model kontekstual tidak lebih tahan. |
 | **EA** Analisis error | Elyne | Di mana dan mengapa model terbaik masih salah? | **Sebagian besar di data, bukan model.** 79,9% error IndoBERT juga salah di TF-IDF + LinearSVC, 72,5% memuat keyword milik kelas yang ditebak, dan 15 dari 30 sampel error berlabel ambigu atau memuat lebih dari satu emosi. |
 
 ## Kesimpulan besar
 
 1. **Cara evaluasi menentukan kesimpulan.** Variasi akibat satu split (0,0593) lebih dari empat kali selisih antar model teratas paper (0,0140), jadi peringkat model dari satu split tidak bisa dipercaya. Semua kesimpulan proyek ini memakai 5-fold dan aturan "setara".
 2. **Model klasik yang di-tuning setara dengan transformer.** Semua model dari M_ref (0,8436) sampai IndoBERT (0,8554) setara: selisih terbesarnya 0,0118, masih di bawah simpangan baku. Urutan paper (deep learning di atas model klasik) tidak muncul ketika model klasik di-tuning dan dievaluasi dengan 5-fold. BiLSTM + fastText ala paper justru lebih rendah.
-3. **Model terutama menghafal kata kunci pengumpulan data.** Tanpa 24 keyword, Macro F1 jatuh 67%. Pada tweet yang keyword-nya milik kelas lain, model klasik hanya benar 19,7%, dan IndoBERT pun hanya 23,0%. Kesalahan terjadi saat keyword dinegasi (*tak puas*, *ga murka*), milik orang lain (*dia gugup*), atau dipakai bercanda dan menyindir (*puas?*).
+3. **Model terutama menghafal kata kunci pengumpulan data.** Tanpa 24 keyword, Macro F1 jatuh 67% di M_best dan 68% di IndoBERT. Pada tweet yang keyword-nya milik kelas lain, model klasik hanya benar 19,7%, dan IndoBERT pun hanya 23,0%. Kesalahan terjadi saat keyword dinegasi (*tak puas*, *ga murka*), milik orang lain (*dia gugup*), atau dipakai bercanda dan menyindir (*puas?*).
 4. **Kualitas label lebih menentukan daripada pilihan model.** Label leksikon menurunkan skor 0,087, lebih dari tujuh kali selisih antara model terbaik (IndoBERT) dan M_ref (0,0118). Duplikat berlabel bertentangan hampir selalu salah (S4), dan separuh sampel error model terbaik berlabel ambigu atau memuat lebih dari satu emosi (EA).
 5. **Duplikat tidak menggelembungkan skor di data ini** (hanya 1,78% tweet uji yang bocor), tetapi deduplikasi tetap perlu karena membuang label yang saling bertentangan.
 
@@ -119,9 +119,19 @@ Grafik: `S4_kebocoran.png`.
 | `S5-mask-test` | normal | keyword dihapus | **0,2799 ± 0,0115** | −67,1% (5/5 fold) |
 | `S5-mask-both` | keyword dihapus | keyword dihapus | 0,3336 ± 0,0170 | −60,8% (5/5 fold) |
 
+**S5-b dengan IndoBERT** (setting sama dengan `S3-indobert`, dilatih ulang di Colab T4; kolom terakhir membandingkan dengan M_best pada kondisi teks yang sama):
+
+| experiment_id | Teks latih | Teks uji | Macro F1 (mean ± std) | Penurunan | vs M_best |
+|---|---|---|---|---|---|
+| `S5-indobert` | normal | normal | 0,8568 ± 0,0211 | – | setara (+0,0057) |
+| `S5-indobert-mask-test` | normal | keyword dihapus | **0,2760 ± 0,0324** | −67,8% (5/5 fold) | setara (−0,0040) |
+| `S5-indobert-mask-both` | keyword dihapus | keyword dihapus | 0,3659 ± 0,0224 | −57,3% (5/5 fold) | lebih tinggi (+0,0323, 4/5 fold) |
+
+Grafik: `S5_ablasi_indobert.png`.
+
 **S5-subset · akurasi per subset keyword** (prediksi out-of-fold; kolom IndoBERT dari EA):
 
-| Subset | Jumlah tweet | M_best (`S5-hh`) | `S2-SVM` | IndoBERT |
+| Subset | Jumlah tweet | M_best (`S5-hh`) | `S2-SVM` | IndoBERT (`S3-indobert`, EA) |
 |---|---|---|---|---|
 | Hanya keyword kelas sendiri | 1.599 (72,7%) | 0,969 | 0,975 | 0,971 |
 | Keyword kelas sendiri dan kelas lain | 145 (6,6%) | 0,628 | 0,621 | 0,628 |
@@ -160,7 +170,7 @@ Temuan yang **bisa** disebut: urutan model di paper (deep learning di atas model
 - **Satu dataset kecil** (2.200 tweet, 6 kelas) yang dikumpulkan dengan keyword emosi. Kesimpulan tentang ketergantungan pada keyword (S5-b, EA) khas untuk data seperti ini.
 - **Tuning tidak seimbang:** model klasik di-tuning dengan nested CV, sedangkan IndoBERT, IndoBERTweet, dan BiLSTM memakai setting tetap dari roadmap.
 - **Deep learning tidak sepenuhnya deterministik** di GPU Apple (MPS), dan dijalankan di MacBook M4 Pro, bukan Colab. Waktu training diukur di perangkat berbeda.
-- **S5-b baru diuji pada model klasik.** Versi IndoBERT dengan masking (opsional di roadmap) belum dijalankan. EA hanya menunjukkan IndoBERT tanpa masking di subset keyword.
+- **S5-b IndoBERT memakai setting tetap dari S3b** dan satu kali pelatihan per kondisi (Colab T4). Fine-tuning di GPU tidak sepenuhnya deterministik, jadi `S5-indobert` (0,8568) sedikit berbeda dari `S3-indobert` (0,8554).
 - **Daftar ablasi hanya 24 keyword resmi.** Kata emosi lain (*tersinggung*, *syukur*, *malu*) tidak ikut dihapus, jadi ketergantungan pada kata emosi secara umum kemungkinan lebih besar.
 - **Anotasi kategori EA** dilakukan oleh satu orang pada 30 sampel.
 
@@ -173,7 +183,7 @@ Temuan yang **bisa** disebut: urutan model di paper (deep learning di atas model
 | Representasi (S3) | `S3_perbandingan.png`, `S3_kurva.png` | IndoBERT setara TF-IDF dengan biaya ±70×; BiLSTM overfit |
 | Kualitas data (S4) | `S4_kebocoran.png` | duplikat tidak menggelembungkan skor |
 | Kualitas label (S5-a) | `S5_label_macro_f1.png`, `S5_crosstab_label.png` | label leksikon −0,087, condong ke joy |
-| Ablasi keyword (S5-b) | `S5_ablasi_keyword.png`, `S5_subset_keyword.png` | −67% tanpa keyword; 0,197 pada keyword kelas lain |
+| Ablasi keyword (S5-b) | `S5_ablasi_keyword.png`, `S5_subset_keyword.png`, `S5_ablasi_indobert.png` | −67% tanpa keyword; 0,197 pada keyword kelas lain; IndoBERT juga turun 68% tanpa keyword |
 | Analisis error (EA) | `EA_confusion.png`, `EA_kategori.png` | anger pusat kebingungan; separuh error adalah masalah label |
 
 Semua grafik ada di `results/figures/`.
@@ -187,7 +197,7 @@ Semua grafik ada di `results/figures/`.
 | S2 model klasik + `best_classical.json` | selesai |
 | S3 fastText dari korpus, BiLSTM, IndoBERT, IndoBERTweet | selesai |
 | S4 dengan M_best | selesai |
-| S5-a dan S5-b dengan M_best | selesai; versi IndoBERT S5-b (opsional) belum |
+| S5-a dan S5-b dengan M_best | selesai, termasuk S5-b versi IndoBERT |
 | EA analisis error | selesai |
 | `results/summary.md` | selesai (file ini) |
 | Update README (Progres) | belum |
