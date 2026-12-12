@@ -139,3 +139,78 @@ Hasil: vocabulary menyusut dari 8.362 menjadi 6.453 kata.
 ## Referensi
 
 - Nugroho (2026). *EmoTweetID: A dataset of Indonesian tweets for emotion classification and word embedding construction*. Mendeley Data. https://data.mendeley.com/datasets/jzgnjsff9f/5
+
+---
+
+## Deployment (branch `deployment`)
+
+Model yang dipakai di deployment: **TF-IDF (unigram, min_df=1, sublinear) + LinearSVC(C=0,1)**, dilatih ulang pada 2.200 tweet berlabel manusia.
+
+Kenapa bukan IndoBERT: Macro F1 IndoBERT 0,856842 +/- 0,021068 vs LinearSVC 0,851145 +/- 0,016786 (selisih 0,005697 < std). Uji berpasangan pada 2.200 prediksi OOF yang sama: delta +0,005709, bootstrap 95% CI [-0,005394, +0,016757], McNemar p = 0,372, IndoBERT unggul hanya di 2 dari 5 fold. **Setara**, tetapi LinearSVC 70-80x lebih murah (0,1 s vs 366-399 s untuk 5 fold), tanpa GPU, dan artefaknya 0,31 MB.
+
+Catatan: angka 0,847425 +/- 0,016871 di `results/best_classical.json` adalah estimasi nested-CV (tuning di dalam fold latih). Angka 0,851145 adalah konfigurasi tetap yang dipakai artefak. Keduanya sah untuk pertanyaan berbeda - jangan dicampur dalam satu tabel.
+
+### Isi
+
+```
+models/emotion_linear_svc.joblib   pipeline utuh: preprocessing -> TF-IDF -> LinearSVC
+models/model_metadata.json         versi, metrik, provenance, batasan, hash artefak
+models/label_mapping.json          anger->marah, disgust->jijik, fear->takut, joy->senang, sadness->sedih, surprise->heran
+src/preprocess.py                  preprocessing bersama (Sastrawi)
+src/model.py                       TextPreprocessor + build_pipeline()
+src/inference.py                   EmotionPredictor (prediksi, confidence, penjelasan kata)
+src/api.py                         FastAPI
+app/streamlit_app.py               UI demo
+tests/                             30 test (preprocess, inference, API, regresi golden)
+Dockerfile, requirements-deploy.txt, requirements-app.txt
+```
+
+### Jalankan lokal
+
+```bash
+pip install -r requirements-deploy.txt
+uvicorn src.api:app --host 127.0.0.1 --port 8000        # API
+pip install -r requirements-app.txt
+streamlit run app/streamlit_app.py                       # UI (set API_URL bila perlu)
+pytest -q                                                # 30 test
+```
+
+Endpoint: `POST /predict`, `POST /predict/batch` (maks 100), `GET /health`, `GET /model-info`, `GET /metrics`.
+
+### Docker
+
+```bash
+docker build -t emotweeonal-api:1.0.0 .
+docker run -p 8000:8000 -e ALLOWED_ORIGINS=http://localhost:8501 emotweeonal-api:1.0.0
+```
+
+`models/` masuk `.gitignore`, jadi `emotion_linear_svc.joblib` harus ada di folder saat build (build lokal atau unduh dari release). Image memakai **python:3.11-slim**, bukan 3.12, karena artefak dibuat di Python 3.11.9 + scikit-learn 1.9.0.
+
+### Kinerja terukur (lokal, 1 worker)
+
+| Metrik | Nilai |
+|---|---|
+| Cold start (sampai `/health` siap) | 3,5 s |
+| HTTP round-trip p50 / p95 | 207 ms / 263 ms |
+| Prediksi internal (model) | 1,5 ms |
+| Ukuran artefak | 0,31 MB |
+
+Overhead ~200 ms berasal dari HTTP client + uvicorn di Windows, bukan dari model.
+
+### Verifikasi yang sudah dilakukan
+
+- `preprocess_text(tweet)` mereproduksi `text_clean` notebook: **2200/2200**
+- Pipeline produksi di-fit ulang pada fold 0: **0/440** prediksi berbeda dari `results/preds/S4-clean.csv`
+- 30 test lolos, termasuk regresi 20 kasus beku di `tests/golden.json`
+- Confidence dikalibrasi dari prediksi OOF: ambang 0,25 menandai 24,7% data dengan akurasi 0,7201 vs 0,8902
+
+### Batasan yang wajib ditampilkan
+
+> Prediksi ini berasal dari model klasifikasi teks untuk tujuan analisis akademik. Hasil tidak merepresentasikan keadaan psikologis seseorang secara pasti.
+
+- Menghapus 24 keyword pengumpulan data dari teks uji: Macro F1 **0,8511 -> 0,2799** (-67%).
+- Tweet yang hanya memuat keyword kelas lain: akurasi **0,197**.
+- Negasi kompleks gagal: "tidak senang sama sekali" -> **joy** (confidence 0,56).
+- Di luar domain: "wow ga nyangka" -> **anger**, ditandai `low_confidence`.
+- Belum divalidasi pada data tweet baru dan pergeseran temporal (roadmap S5).
+- Log request hanya menyimpan hash, panjang teks, emosi, dan confidence - bukan teks mentah.

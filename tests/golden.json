@@ -1,0 +1,127 @@
+{
+  "model_version": "1.0.0",
+  "n": 20,
+  "note": "regresi: prediksi artefak v1.0.0 dibekukan; perubahan output = breaking change",
+  "cases": [
+    {
+      "text": "aku senang banget hari ini",
+      "emotion": "joy",
+      "confidence": 0.5167,
+      "low_confidence": false
+    },
+    {
+      "text": "gue kesel sama dosen",
+      "emotion": "anger",
+      "confidence": 0.5279,
+      "low_confidence": false
+    },
+    {
+      "text": "takut banget lihat itu",
+      "emotion": "fear",
+      "confidence": 0.6262,
+      "low_confidence": false
+    },
+    {
+      "text": "ih jijik melihatnya",
+      "emotion": "disgust",
+      "confidence": 0.5899,
+      "low_confidence": false
+    },
+    {
+      "text": "sedih ditinggal pergi",
+      "emotion": "sadness",
+      "confidence": 0.3231,
+      "low_confidence": true
+    },
+    {
+      "text": "wow ga nyangka",
+      "emotion": "anger",
+      "confidence": 0.1944,
+      "low_confidence": true
+    },
+    {
+      "text": "tidak senang sama sekali",
+      "emotion": "joy",
+      "confidence": 0.5623,
+      "low_confidence": false
+    },
+    {
+      "text": "aku bukan marah kok",
+      "emotion": "anger",
+      "confidence": 0.3377,
+      "low_confidence": true
+    },
+    {
+      "text": "hormat saya kepada bapak",
+      "emotion": "anger",
+      "confidence": 0.1924,
+      "low_confidence": true
+    },
+    {
+      "text": "wkwkwk ngakak banget",
+      "emotion": "joy",
+      "confidence": 0.2714,
+      "low_confidence": true
+    },
+    {
+      "text": "ga ada yang peduli sama aku",
+      "emotion": "sadness",
+      "confidence": 0.171,
+      "low_confidence": true
+    },
+    {
+      "text": "Dia menangis semalaman",
+      "emotion": "sadness",
+      "confidence": 0.2163,
+      "low_confidence": true
+    },
+    {
+      "text": "mantap jiwa akhirnya lulus",
+      "emotion": "anger",
+      "confidence": 0.1909,
+      "low_confidence": true
+    },
+    {
+      "text": "kok bisa gitu ya",
+      "emotion": "anger",
+      "confidence": 0.183,
+      "low_confidence": true
+    },
+    {
+      "text": "keren banget sih ini",
+      "emotion": "anger",
+      "confidence": 0.1969,
+      "low_confidence": true
+    },
+    {
+      "text": "aku takut kehilangan kamu",
+      "emotion": "fear",
+      "confidence": 0.6204,
+      "low_confidence": false
+    },
+    {
+      "text": "benci banget sama dia",
+      "emotion": "anger",
+      "confidence": 0.6569,
+      "low_confidence": false
+    },
+    {
+      "text": "seneng dong dapat hadiah",
+      "emotion": "joy",
+      "confidence": 0.7796,
+      "low_confidence": false
+    },
+    {
+      "text": "sedih ya ternyata begitu",
+      "emotion": "sadness",
+      "confidence": 0.368,
+      "low_confidence": true
+    },
+    {
+      "text": "heran aku sama kelakuanmu",
+      "emotion": "surprise",
+      "confidence": 0.5886,
+      "low_confidence": false
+    }
+  ]
+}
