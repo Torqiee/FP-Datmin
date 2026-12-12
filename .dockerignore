@@ -1,0 +1,16 @@
+# konteks build hanya butuh src/, app/, models/*.joblib, models/*.json, requirements-deploy.txt
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+.ipynb_checkpoints
+*.ipynb
+Dataset/
+results/
+notebook*
+tests/
+logs/
+docs/
+models/fasttext_labelled_vocab.npz
+README.md
