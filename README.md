@@ -251,3 +251,25 @@ Ambang peringatan drift 15 poin terhadap prior kelas data latih (anger 21,1% · 
 | Render / Railway | `render.yaml` | `healthCheckPath: /health`, `ALLOWED_ORIGINS` diisi manual (jangan `*`) |
 
 Sebelum publik: set `ALLOWED_ORIGINS` ke domain UI yang sebenarnya, aktifkan HTTPS (otomatis di ketiga platform), dan pastikan `models/emotion_linear_svc.joblib` tersedia di konteks build (tidak ada di git).
+
+### Backend kedua: IndoBERT (toggle)
+
+API sudah mendukung dua backend lewat field `model`:
+
+```bash
+curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
+  -d '{"text":"gue kesel sama dosen","model":"linear_svc"}'
+curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
+  -d '{"text":"gue kesel sama dosen","model":"indobert"}'
+```
+
+Tanpa checkpoint, permintaan `indobert` dijawab **503 `model_unavailable`** (bukan 500), dan
+`/model-info` menampilkan `available_models`.
+
+Checkpoint tidak tersimpan dari S3/S5, jadi harus dilatih ulang (CPU lokal: 40 menit/4 epoch -
+tidak praktis). Jalankan `notebooks/train_indobert_colab.py` di Colab GPU (±3 menit), unduh
+`indobert_checkpoint.zip` (±500 MB), ekstrak ke `models/indobert/`, lalu restart API.
+
+Konsekuensi bila backend ini diaktifkan: image Docker naik ke ±1,8 GB (torch + transformers),
+cold start ±20 detik, inferensi 87 ms/teks (vs 1,5 ms). Angka pembanding tetap dari S3/S5
+(0,8554 / 0,8568) dan kesimpulannya tetap **setara** dengan TF-IDF + LinearSVC.

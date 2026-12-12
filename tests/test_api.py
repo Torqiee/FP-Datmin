@@ -62,6 +62,20 @@ def test_batch_terlalu_banyak(client):
     assert r.status_code in (400, 422)
 
 
+def test_model_indobert_503_kalau_checkpoint_tidak_ada(client):
+    r = client.post("/predict", json={"text": "gue kesel sama dosen", "model": "indobert"})
+    if client.get("/model-info").json()["available_models"]["indobert"]:
+        assert r.status_code == 200 and "model" in r.json()
+    else:
+        assert r.status_code == 503
+        assert r.json()["error"]["type"] == "model_unavailable"
+
+
+def test_model_tidak_dikenal_422(client):
+    r = client.post("/predict", json={"text": "halo", "model": "gpt5"})
+    assert r.status_code == 422
+
+
 def test_metrics(client):
     d = client.get("/metrics").json()
     assert d["n_requests"] >= 1 and "emotion_distribution" in d

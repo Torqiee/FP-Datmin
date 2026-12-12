@@ -1,0 +1,16 @@
+# Image dua backend (TF-IDF + IndoBERT). Ukuran ~1,8 GB, cold start ~20 s.
+# Butuh models/indobert/ (hasil notebooks/train_indobert_colab.py) di konteks build.
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    PRED_LOG=/app/logs/requests.jsonl ALLOWED_ORIGINS=http://localhost:8501
+COPY requirements-deploy.txt requirements-bert.txt ./
+RUN pip install --no-cache-dir -r requirements-deploy.txt -r requirements-bert.txt
+COPY src ./src
+COPY app ./app
+COPY models ./models
+RUN mkdir -p /app/logs
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()"
+CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000"]
