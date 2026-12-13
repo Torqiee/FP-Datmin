@@ -21,3 +21,7 @@ logs/
 
 # Backup lokal hasil merge: hanya untuk lokal, jangan dipush
 results/backup/
+
+# State agent: lokal saja, jangan dipush
+mine_state.json
+mine_memory.json
