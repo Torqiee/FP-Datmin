@@ -107,7 +107,7 @@ tab_demo, tab_banding, tab_tentang = st.tabs(["Coba prediksi", "Perbandingan mod
 with tab_demo:
     pilih = st.selectbox("Contoh cepat", ["-"] + CONTOH)
     teks = st.text_area("Tulis tweet (Indonesia)", value="" if pilih == "-" else pilih, height=90,
-                        max_chars=1000, placeholder="contoh: gue kesel sama dosen")
+                        max_chars=1000)
 
     model_pilihan = st.radio("Model", ["TF-IDF + LinearSVC", "IndoBERT (checkpoint demo)"],
                              horizontal=True,
@@ -158,8 +158,13 @@ with tab_demo:
                         for f in fitur:
                             arah = "mendorong" if f["bobot"] > 0 else "menahan"
                             st.markdown(f"- `{f['kata']}` - {arah} **{d['emotion_id']}** (bobot {f['bobot']:+.3f})")
+                    elif kode_model == "indobert":
+                        st.info("IndoBERT (transformer) tidak memberi bobot per kata - keputusan model ini "
+                                "tidak bisa diuraikan menjadi kontribusi tiap kata. Pilih TF-IDF + LinearSVC "
+                                "kalau butuh penjelasan kata.")
                     else:
-                        st.info("Tidak ada kata dalam kosakata model yang berpengaruh.")
+                        st.info("Tidak ada token teks ini yang masuk kosakata TF-IDF (semua token OOV atau "
+                                "terbuang saat preprocessing) - tidak ada kata yang bisa dijelaskan.")
 
                     with st.expander("Detail teknis"):
                         st.json({k: d[k] for k in ["text_clean", "margin_top1_top2", "latency_ms",
@@ -201,18 +206,43 @@ with tab_banding:
 
 # ---------------- TAB 3: tentang ----------------
 with tab_tentang:
-    st.subheader("Kenapa TF-IDF + LinearSVC, bukan IndoBERT?")
-    st.markdown(
-        "1. Macro F1 IndoBERT 0,8568 +/- 0,0211 vs TF-IDF + LinearSVC 0,8511 +/- 0,0168. Selisihnya "
-        "0,0057, **di bawah simpangan baku** -> setara (roadmap §5.7).\n"
-        "2. Uji berpasangan pada 2.200 prediksi yang sama tidak signifikan (McNemar p = 0,372); "
-        "IndoBERT hanya unggul di 2 dari 5 fold.\n"
-        "3. Biaya: 0,1 s vs 399 s untuk 5 fold, tanpa GPU, artefak 0,31 MB vs ~440 MB.\n"
-        "4. Bisa dijelaskan: bobot tiap kata berasal langsung dari koefisien model linear. "
-        "IndoBERT di tab demo tidak memberi bobot kata.\n"
-        "5. Toggle IndoBERT di tab demo memakai checkpoint demo 2 epoch (val internal 0,852). "
-        "Statusnya pembanding, bukan pengganti M_best."
-    )
+    st.subheader("Plus-minus tiap metode")
+    st.caption("Macro F1 = rata-rata ± std 5 fold resmi (StratifiedKFold, seed 42; 2.200 tweet). "
+               "Selisih < std ditulis setara (roadmap §5.7).")
+    PM = [
+        ("TF-IDF + MultinomialNB (S2)", "0,7214 ± 0,0270",
+         "paling sederhana dan cepat, langsung memberi probabilitas kelas",
+         "paling rendah (−0,13 dari LinearSVC); asumsi fitur saling independen tidak cocok dengan TF-IDF berbobot"),
+        ("TF-IDF + LogisticRegression (S2)", "0,8478 ± 0,0145",
+         "setara LinearSVC; koefisien bisa dibaca sebagai bobot tiap kata",
+         "~6× lebih lambat (6,2 s vs 1,0 s per fold)"),
+        ("TF-IDF + LinearSVC (S2, M_best)", "0,8474 ± 0,0169",
+         "F1 klasik tertinggi setelah nested CV; tercepat (1,0 s/fold), tanpa GPU, artefak 0,31 MB; bisa dijelaskan per kata",
+         "confidence = softmax dari decision score (bukan probabilitas terkalibrasi); sangat bergantung kata kunci"),
+        ("TF-IDF unigram + LinearSVC (S4-clean = S5-hh, dipakai deployment)", "0,8511 ± 0,0168",
+         "konfigurasi tetap M_best; bobot tiap kata langsung dari koefisien model",
+         "selisih 0,0057 dengan IndoBERT < std → setara; turun ke 0,2799 saat 24 keyword dihapus"),
+        ("fastText rata-rata + LogisticRegression (S3)", "0,6827 ± 0,0191",
+         "tidak butuh TF-IDF; memanfaatkan subword",
+         "terendah; rata-rata vektor membuang urutan kata; celah latih–uji 0,24 (overfit)"),
+        ("BiLSTM + fastText (S3, arsitektur paper)", "0,8017 ± 0,0130",
+         "menangkap urutan kata seperti paper",
+         "tetap −0,046 di bawah TF-IDF; butuh GPU; celah latih–uji 0,124"),
+        ("IndoBERT (S3 / S5)", "0,8554 ± 0,0144 / 0,8568 ± 0,0211",
+         "tertinggi; memahami konteks (negasi, urutan kata)",
+         "~70× lebih lambat (73 s/fold vs 1 s/fold, perlu GPU), artefak ~440 MB; tidak memberi bobot kata; "
+         "vs LinearSVC hanya unggul di 2/5 fold (McNemar p = 0,372)"),
+        ("IndoBERTweet (S3)", "0,8443 ± 0,0148",
+         "dilatih khusus tweet Indonesia",
+         "di bawah IndoBERT, tetap mahal; setara TF-IDF + LinearSVC"),
+    ]
+    for nama, f1, plus, minus in PM:
+        st.markdown(f"**{nama}** — Macro F1 {f1}\n\n- **+** {plus}\n- **−** {minus}")
+    st.markdown("Deployment memakai **TF-IDF + LinearSVC**: selisih dengan IndoBERT (0,0057) di bawah simpangan "
+                "baku → **setara** (roadmap §5.7); ia 70–80× lebih murah (0,1 s vs 366–399 s untuk 5 fold), "
+                "tanpa GPU, artefak 0,31 MB vs ~440 MB, dan bobot tiap kata terbaca dari koefisien model.")
+    st.caption("Toggle IndoBERT di tab demo memakai checkpoint demo 2 epoch (val internal 0,852). "
+               "Statusnya pembanding, bukan pengganti M_best.")
     st.info(DISCLAIMER)
     st.caption("Diketahui lemah pada: negasi kompleks (tidak senang -> senang), sarkasme, "
                "teks di luar domain tweet, dan teks tanpa kata kunci emosi. "
