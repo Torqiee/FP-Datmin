@@ -161,7 +161,7 @@ src/model.py                       TextPreprocessor + build_pipeline()
 src/inference.py                   EmotionPredictor (prediksi, confidence, penjelasan kata)
 src/api.py                         FastAPI
 app/streamlit_app.py               UI demo
-tests/                             30 test (preprocess, inference, API, regresi golden)
+tests/                             35 test lolos + 5 skip (preprocess, inference, API, golden)
 Dockerfile, requirements-deploy.txt, requirements-app.txt
 ```
 
@@ -172,7 +172,7 @@ pip install -r requirements-deploy.txt
 uvicorn src.api:app --host 127.0.0.1 --port 8000        # API
 pip install -r requirements-app.txt
 streamlit run app/streamlit_app.py                       # UI (set API_URL bila perlu)
-pytest -q                                                # 30 test
+pytest -q                                                # 35 passed, 5 skipped
 ```
 
 Endpoint: `POST /predict`, `POST /predict/batch` (maks 100), `GET /health`, `GET /model-info`, `GET /metrics`.
@@ -201,7 +201,7 @@ Overhead ~200 ms berasal dari HTTP client + uvicorn di Windows, bukan dari model
 
 - `preprocess_text(tweet)` mereproduksi `text_clean` notebook: **2200/2200**
 - Pipeline produksi di-fit ulang pada fold 0: **0/440** prediksi berbeda dari `results/preds/S4-clean.csv`
-- 30 test lolos, termasuk regresi 20 kasus beku di `tests/golden.json`
+- 35 test lolos + 5 skip (UI butuh API hidup di localhost:8000), termasuk regresi 20 kasus beku di `tests/golden.json`
 - Confidence dikalibrasi dari prediksi OOF: ambang 0,25 menandai 24,7% data dengan akurasi 0,7201 vs 0,8902
 
 ### Batasan yang wajib ditampilkan

@@ -1,0 +1,11 @@
+# Runtime API — versi dipin persis seperti environment training artefak
+# (models/emotion_linear_svc.joblib dibuat di Python 3.11.9 + scikit-learn 1.9.0)
+scikit-learn==1.9.0
+numpy==2.4.6
+scipy==1.17.1
+joblib==1.6.0
+Sastrawi==1.0.1
+fastapi==0.168.0
+uvicorn==0.56.0
+pydantic==2.14.4
+starlette==1.10.0

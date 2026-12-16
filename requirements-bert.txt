@@ -1,5 +1,9 @@
-# dependensi backend IndoBERT (berat). Pasang DI ATAS requirements-deploy.txt.
+# Dependensi backend IndoBERT (berat). Pasang DI ATAS requirements-deploy.txt.
+# Suffix +cpu WAJIB: tanpa itu pip bisa mengambil wheel PyPI (menarik dependensi CUDA, orde GB)
+# walau --extra-index-url sudah ada.
+# Cek di build log Space: kalau versi +cpu tidak tersedia di index CPU, turunkan versi torch
+# (mis. -> versi terakhir yang punya build +cpu) dan catat di findings S5.
 --extra-index-url https://download.pytorch.org/whl/cpu
-torch==2.15.0
+torch==2.15.0+cpu
 transformers==5.26.0
 safetensors

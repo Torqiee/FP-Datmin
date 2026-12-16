@@ -1,5 +1,5 @@
 {
-  "catatan": "Semua angka = Macro F1 dari prediksi out-of-fold 2.200 tweet, StratifiedKFold(5, seed 42) di results/folds.csv. Selisih < std atau CI memuat nol = setara (roadmap ง5.7).",
+  "catatan": "Semua angka = Macro F1 dari prediksi out-of-fold 2.200 tweet, StratifiedKFold(5, seed 42) di results/folds.csv. Selisih < std atau CI memuat nol = setara (roadmap ยง5.7).",
   "models": [
     {
       "nama": "TF-IDF (unigram) + LinearSVC",

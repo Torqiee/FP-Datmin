@@ -12,8 +12,12 @@ import numpy as np
 from src.inference import InputError
 
 BERT_DIR = "models/indobert"
-MAX_LEN = 128
+# 64 = max_len saat checkpoint demo dilatih (notebooks/train_indobert_colab_v2.py).
+# Jangan dinaikkan tanpa retrain: token > 64 jadi di luar distribusi latih.
+MAX_LEN = 64
 LABELS = ["anger", "disgust", "fear", "joy", "sadness", "surprise"]
+# model_metadata.json milik LinearSVC -> hanya dipakai untuk peta label -> id Indonesia.
+LABEL_ID_PATH = "models/model_metadata.json"
 
 
 def tersedia(path=BERT_DIR):
@@ -23,7 +27,15 @@ def tersedia(path=BERT_DIR):
 
 
 class BertEmotionPredictor:
-    def __init__(self, path=BERT_DIR, metadata_path="models/model_metadata.json"):
+    """Backend IndoBERT untuk toggle demo.
+
+    Checkpoint di models/indobert/ adalah model DEMO (2 epoch, max_len 64, val internal
+    0,8517 pada 220 tweet) - BUKAN model yang menghasilkan Macro F1 5-fold di laporan
+    (S3 0,8554 / S5 0,8568). Versi dibaca dari training_info.json, bukan dari
+    model_metadata.json (itu metadata LinearSVC, versinya 1.0.0 dan menyesatkan).
+    """
+
+    def __init__(self, path=BERT_DIR, label_id_path=LABEL_ID_PATH, train_info_path=None):
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
@@ -34,12 +46,22 @@ class BertEmotionPredictor:
         self.model = AutoModelForSequenceClassification.from_pretrained(path)
         self.model.eval()
         self.path = path
-        meta = json.load(open(metadata_path, encoding="utf-8")) if os.path.exists(metadata_path) else {}
+        meta = json.load(open(label_id_path, encoding="utf-8")) if os.path.exists(label_id_path) else {}
         self.label_id = meta.get("label_mapping_id", {})
+        info_path = train_info_path or os.path.join(path, "training_info.json")
+        self.info = json.load(open(info_path, encoding="utf-8")) if os.path.exists(info_path) else {}
         # urutan kelas: ikuti config checkpoint, fallback alfabetis (sama seperti sklearn)
         id2label = getattr(self.model.config, "id2label", None)
         self.labels = ([id2label[i] for i in sorted(id2label)] if id2label else list(LABELS))
-        self.version = meta.get("version", "unknown")
+        self.version = self._versi()
+
+    def _versi(self):
+        """Versi checkpoin demo, mis. 'demo-2ep-val0.8517'."""
+        ep, val = self.info.get("epochs"), self.info.get("val_f1_macro")
+        if ep is None and val is None:
+            return "demo-metadata-tidak-ada"
+        val_s = f"{val:.4f}" if isinstance(val, (int, float)) else "?"
+        return f"demo-{ep}ep-val{val_s}"
 
     def predict_one(self, text, top_k_words=0):
         if not isinstance(text, str) or not text.strip():
@@ -82,4 +104,7 @@ class BertEmotionPredictor:
     def model_info(self):
         return {"model_name": "indobert", "version": self.version, "labels": self.labels,
                 "label_mapping_id": self.label_id, "checkpoint": self.path,
-                "catatan": "tidak menyediakan penjelasan kata dan penanda out_of_domain"}
+                "checkpoint_demo": True, "training_info": self.info,
+                "catatan": "checkpoint demo (2 epoch, max_len 64); val internal 0,8517 TIDAK "
+                           "sebanding dengan Macro F1 5-fold S3/S5 (0,8554 / 0,8568). "
+                           "Tidak menyediakan penjelasan kata dan penanda out_of_domain."}

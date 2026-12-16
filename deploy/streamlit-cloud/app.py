@@ -87,7 +87,7 @@ API_URL = _api_url()
 
 st.set_page_config(page_title="Emotweeonal - Demo Emosi Tweet", page_icon="🙂")
 st.title("Demo Klasifikasi Emosi Tweet")
-st.caption("TF-IDF + LinearSVC - Macro F1 0,851 (5-fold) - 6 emosi Ekman")
+st.caption("TF-IDF + LinearSVC (Macro F1 0,851, 5-fold) + IndoBERT (checkpoint demo) - 6 emosi Ekman")
 
 with st.sidebar:
     st.subheader("API")
@@ -109,8 +109,11 @@ with tab_demo:
     teks = st.text_area("Tulis tweet (Indonesia)", value="" if pilih == "-" else pilih, height=90,
                         max_chars=1000, placeholder="contoh: gue kesel sama dosen")
 
-    model_pilihan = st.radio("Model", ["TF-IDF + LinearSVC", "IndoBERT"], horizontal=True,
-                             help="IndoBERT hanya aktif kalau checkpoint tersedia di API")
+    model_pilihan = st.radio("Model", ["TF-IDF + LinearSVC", "IndoBERT (checkpoint demo)"],
+                             horizontal=True,
+                             help="IndoBERT = checkpoint demo terpisah (2 epoch, max_len 64, val F1 0,852 "
+                                  "pada 220 tweet). Angka 5-fold di tab Perbandingan berasal dari run S3/S5, "
+                                  "BUKAN dari checkpoint ini. Hanya aktif kalau checkpoint ada di API.")
     kode_model = "linear_svc" if model_pilihan.startswith("TF") else "indobert"
 
     if st.button("Prediksi emosi", type="primary"):
@@ -118,16 +121,21 @@ with tab_demo:
             st.error("Teks tidak boleh kosong.")
         else:
             r = None
+            # IndoBERT jalan di CPU: request pertama setelah container idle bisa 20-40 dtk
+            # (lazy load + bobot 498 MB). LinearSVC tetap cepat, timeout-nya kecil saja.
+            batas_dtk = 120 if kode_model == "indobert" else 30
             try:
-                r = requests.post(f"{API_URL}/predict",
-                                  json={"text": teks, "top_k_words": 6, "model": kode_model},
-                                  timeout=60)
+                with st.spinner("Menjalankan IndoBERT di CPU - bisa puluhan detik..." if kode_model == "indobert"
+                                else "Memprediksi..."):
+                    r = requests.post(f"{API_URL}/predict",
+                                      json={"text": teks, "top_k_words": 6, "model": kode_model},
+                                      timeout=batas_dtk)
             except Exception as e:
                 st.error(f"Gagal menghubungi API: {e}")
             if r is not None:
                 if r.status_code == 503:
-                    st.warning("Backend **IndoBERT** belum tersedia di API ini. "
-                               "Letakkan checkpoint di `models/indobert/` lalu restart API.")
+                    st.warning("Backend **IndoBERT** belum aktif di API ini "
+                               "(checkpoint tidak ada di container API). Pakai TF-IDF + LinearSVC dulu.")
                 elif r.status_code != 200:
                     st.error(r.json().get("error", {}).get("message", f"HTTP {r.status_code}"))
                 else:
@@ -175,6 +183,9 @@ with tab_banding:
                     f"bootstrap 95% CI [{u['ci95'][0]:+.6f}, {u['ci95'][1]:+.6f}], McNemar p = {u['mcnemar_p']:.3f} "
                     f"-> **{u['verdict']}**")
         st.caption(comp["catatan"])
+        st.caption("Catatan: checkpoint IndoBERT di tab **Coba prediksi** adalah model demo terpisah "
+                   "(2 epoch, max_len 64, val F1 0,852 pada 220 tweet) - bukan model yang menghasilkan "
+                   "kolom F1 IndoBERT di tabel ini (run S3/S5, 5-fold).")
 
         st.subheader("Per kelas")
         st.dataframe(pd.DataFrame(comp["per_kelas"]).rename(columns={
@@ -197,7 +208,10 @@ with tab_tentang:
         "2. Uji berpasangan pada 2.200 prediksi yang sama tidak signifikan (McNemar p = 0,372); "
         "IndoBERT hanya unggul di 2 dari 5 fold.\n"
         "3. Biaya: 0,1 s vs 399 s untuk 5 fold, tanpa GPU, artefak 0,31 MB vs ~440 MB.\n"
-        "4. Bisa dijelaskan: bobot tiap kata berasal langsung dari koefisien model linear."
+        "4. Bisa dijelaskan: bobot tiap kata berasal langsung dari koefisien model linear. "
+        "IndoBERT di tab demo tidak memberi bobot kata.\n"
+        "5. Toggle IndoBERT di tab demo memakai checkpoint demo 2 epoch (val internal 0,852). "
+        "Statusnya pembanding, bukan pengganti M_best."
     )
     st.info(DISCLAIMER)
     st.caption("Diketahui lemah pada: negasi kompleks (tidak senang -> senang), sarkasme, "
